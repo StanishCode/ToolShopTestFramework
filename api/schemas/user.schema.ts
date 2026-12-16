@@ -11,10 +11,10 @@ export const userSchema = {
     created_at: { type: "string" },
     address: {
       type: "object",
-      additonalProperties: false,
+      additionalProperties: false,
       properties: {
         street: { type: "string" },
-        house_number: { type: "null" },
+        house_number: { type: "string" },
         city: { type: "string" },
         state: { type: "string" },
         country: { type: "string" },

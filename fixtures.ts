@@ -1,8 +1,4 @@
-import {
-  test as base,
-  Page,
-  request as playwrightRequest,
-} from "@playwright/test";
+import { test as base, request as playwrightRequest } from "@playwright/test";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SignInPage } from "./pages/SignInPage";
 import { HomePage } from "./pages/HomePage";
@@ -12,32 +8,28 @@ import { UserAPI } from "./api/clients/user.api";
 import { ProductAPI } from "./api/clients/product.api";
 import { CartAPI } from "./api/clients/cart.api";
 import { UserDataGenerator } from "./utils/user-data-generator";
-//import { User } from "./types";
+import { env } from "./config/env";
 
-//TODO: look into optional data fixtures for users and products
 type TestFixtures = {
-  page: Page;
   registerPage: RegisterPage;
   signinPage: SignInPage;
   homePage: HomePage;
   productPage: ProductPage;
   cartCheckoutPage: CartCheckoutPage;
-  //testUser?: User;
   userAPI: UserAPI;
   productAPI: ProductAPI;
   cartAPI: CartAPI;
   createdUsers: string[];
+  createdUserEmails: string[];
 };
 
 type WorkerFixtures = {
   userDataGen: UserDataGenerator;
 };
 
+const newApiContext = () => playwrightRequest.newContext({ baseURL: env.apiURL });
+
 export const test = base.extend<TestFixtures, WorkerFixtures>({
-  page: async ({ page }, use) => {
-    await use(page);
-  },
-  //Page Object fixtures
   registerPage: async ({ page }, use) => {
     await use(new RegisterPage(page));
   },
@@ -53,55 +45,74 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   cartCheckoutPage: async ({ page }, use) => {
     await use(new CartCheckoutPage(page));
   },
-  //API fixtures
   userAPI: async ({}, use) => {
-    const apiContext = await playwrightRequest.newContext();
-
+    const apiContext = await newApiContext();
     await use(new UserAPI(apiContext));
-
     await apiContext.dispose();
   },
   productAPI: async ({}, use) => {
-    const apiContext = await playwrightRequest.newContext();
-
+    const apiContext = await newApiContext();
     await use(new ProductAPI(apiContext));
-
     await apiContext.dispose();
   },
   cartAPI: async ({}, use) => {
-    const apiContext = await playwrightRequest.newContext();
-
+    const apiContext = await newApiContext();
     await use(new CartAPI(apiContext));
-
     await apiContext.dispose();
   },
-  createdUsers: async ({}, use) => {
-    const users: string[] = [];
-    await use(users);
+  createdUserEmails: async ({}, use) => {
+    await use([]);
+  },
+  createdUsers: async ({ createdUserEmails }, use, testInfo) => {
+    const ids: string[] = [];
+    await use(ids);
 
-    //after test, delete any created users
-    //need to create a new context and instance of user api to tear
-    //down created users during test
-    if (users.length > 0) {
-      const apiContext = await playwrightRequest.newContext();
-      const userApi = new UserAPI(apiContext);
+    if (ids.length === 0 && createdUserEmails.length === 0) return;
 
-      try {
-        await userApi.loginAdmin();
-        await Promise.all(users.map((user) => userApi.deleteUser(user)));
-      } catch (error) {
-        console.error(error);
-      } finally {
-        await apiContext.dispose();
+    const apiContext = await newApiContext();
+    const userApi = new UserAPI(apiContext);
+    const failures: string[] = [];
+
+    try {
+      const token = await userApi.getAdminToken();
+
+      for (const email of createdUserEmails) {
+        const response = await userApi.searchUsers(email, token);
+        const { data } = await response.json();
+        const match = data?.find(
+          (user: { email: string }) => user.email === email,
+        );
+        if (match) ids.push(match.id);
       }
+
+      const uniqueIds = [...new Set(ids.filter(Boolean))];
+      const results = await Promise.all(
+        uniqueIds.map(async (id) => ({
+          id,
+          status: (await userApi.deleteUser(id, token)).status(),
+        })),
+      );
+      for (const { id, status } of results) {
+        if (status !== 204 && status !== 404) {
+          failures.push(`${id} (status ${status})`);
+        }
+      }
+    } catch (error) {
+      failures.push(String(error));
+    } finally {
+      await apiContext.dispose();
+    }
+
+    if (failures.length > 0) {
+      testInfo.annotations.push({
+        type: "cleanup-failed",
+        description: `Could not delete users: ${failures.join(", ")}`,
+      });
     }
   },
-  //Worker Fixtures
   userDataGen: [
     async ({}, use) => {
-      const userDataGen = new UserDataGenerator();
-      await use(userDataGen);
-      //TODO: make sure test data is isolated, look into teardown logic
+      await use(new UserDataGenerator());
     },
     { scope: "worker" },
   ],

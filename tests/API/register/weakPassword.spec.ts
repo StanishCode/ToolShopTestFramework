@@ -3,7 +3,6 @@ import { test, expect } from "../../../fixtures";
 test("password must include uppercase, lowercase, number, and symbol to register", async ({
   userAPI,
   userDataGen,
-  createdUsers,
 }) => {
   //generate user with password that does not have uppercase, number, nor symbol
   const newUser = userDataGen.generateUser();
@@ -13,8 +12,6 @@ test("password must include uppercase, lowercase, number, and symbol to register
   expect(response.status()).toBe(422);
 
   const body = await response.json();
-
-  createdUsers.push(body.id);
 
   expect(body).toMatchObject({
     "password": [

@@ -5,6 +5,7 @@ test("keyword search returns matching products", async ({ homePage, page }) => {
 
   //go to homepage
   await homePage.goToHomePage();
+  //Helps prevent flakiness since search bar is ready by the time the first product loads
   await expect(homePage.getFirstProduct()).toBeVisible();
   const defaultProducts = await homePage.getAllProductNames();
 
@@ -13,7 +14,6 @@ test("keyword search returns matching products", async ({ homePage, page }) => {
     page.waitForResponse(
       (response) =>
         response.url().includes("/products/search") &&
-        response.request().method() === "GET" &&
         response.status() === 200,
     ),
     homePage.searchProduct(keyword),

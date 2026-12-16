@@ -4,6 +4,8 @@ import { test, expect } from "../../../fixtures";
 test("register contract", async ({ userAPI, userDataGen, createdUsers }) => {
   const newUser = userDataGen.generateUser();
   const response = await userAPI.createUser(newUser);
+  expect(response.status()).toBe(201);
+
   const body = await response.json();
 
   createdUsers.push(body.id);
@@ -18,7 +20,7 @@ test("register contract", async ({ userAPI, userDataGen, createdUsers }) => {
     created_at: expect.any(String),
     address: {
       street: expect.any(String),
-      house_number: null,
+      house_number: expect.any(String),
       city: expect.any(String),
       state: expect.any(String),
       country: expect.any(String),

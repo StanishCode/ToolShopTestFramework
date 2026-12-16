@@ -6,7 +6,7 @@ test("User can add available product to cart", async ({
   cartCheckoutPage,
 }) => {
   //api changes product id periodically so I need to search for id each test
-  const keyword = "Combination Pliers";
+  const keyword = "hammer";
   const searchResponse = await productAPI.searchProducts(keyword);
   const body = await searchResponse.json();
 

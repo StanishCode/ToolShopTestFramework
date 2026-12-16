@@ -26,8 +26,7 @@ test("User can checkout cart", async ({
     password: newUser.password,
   });
   const cart = await cartAPI.createNewCart();
-  const productInfo =
-    await productAPI.getFirstProductInfo("Combination Pliers");
+  const productInfo = await productAPI.getFirstProductInfo("hammer");
 
   await cartAPI.addToCart(cart.id, {
     product_id: productInfo.id,

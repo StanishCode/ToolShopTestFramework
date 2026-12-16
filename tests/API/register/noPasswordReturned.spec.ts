@@ -7,8 +7,10 @@ test("password is not returned in response when successfully registering", async
 }) => {
   const newUser = userDataGen.generateUser();
   const response = await userAPI.createUser(newUser);
-  const body = await response.json();
 
+  expect(response.status()).toBe(201);
+
+  const body = await response.json();
   createdUsers.push(body.id);
 
   expect(body.password).toBeUndefined();

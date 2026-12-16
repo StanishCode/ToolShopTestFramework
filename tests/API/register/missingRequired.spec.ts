@@ -3,7 +3,6 @@ import { test, expect } from "../../../fixtures";
 test("cannot register when missing required fields", async ({
   userAPI,
   userDataGen,
-  createdUsers,
 }) => {
   //create new user and set required fields to empty
   const newUser = userDataGen.generateUser();
@@ -16,8 +15,6 @@ test("cannot register when missing required fields", async ({
   expect(response.status()).toBe(422);
 
   const body = await response.json();
-
-  createdUsers.push(body.id);
 
   expect(body).toMatchObject({
     first_name: ["The first name field is required."],

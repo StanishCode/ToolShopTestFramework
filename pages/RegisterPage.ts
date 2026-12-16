@@ -1,5 +1,5 @@
 import { Page, Locator } from "@playwright/test";
-import { UIUser } from "../types";
+import { User } from "../types";
 
 export class RegisterPage {
   //TODO: need locators for error messages
@@ -46,13 +46,13 @@ export class RegisterPage {
     await this.page.goto("/auth/register", { waitUntil: "domcontentloaded" });
   }
 
-  async submitRegistrationForm(customerData: any) {
+  async submitRegistrationForm(customerData: User) {
     await this.firstNameInput.fill(customerData.first_name);
     await this.lastNameInput.fill(customerData.last_name);
     await this.dobInput.fill(customerData.dob);
     await this.countryDropdown.selectOption(customerData.address.country);
     await this.postalCodeInput.fill(customerData.address.postal_code);
-    await this.houseNumInput.fill(customerData.address.house_num);
+    await this.houseNumInput.fill(customerData.address.house_number);
     await this.streetInput.fill(customerData.address.street);
     await this.cityInput.fill(customerData.address.city);
     await this.stateInput.fill(customerData.address.state);

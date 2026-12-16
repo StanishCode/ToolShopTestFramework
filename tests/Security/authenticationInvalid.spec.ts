@@ -16,7 +16,7 @@ test("user is not authenticated with invalid login", async ({
 
   const loginResponse = await userAPI.loginUser({
     email: newUser.email,
-    invalidPassword,
+    password: invalidPassword,
   });
   expect(loginResponse.statusCode).toBe(401);
 });

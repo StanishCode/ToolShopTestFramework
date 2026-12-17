@@ -3,19 +3,25 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:security": "playwright test --project=security",
+    "test:ui": "playwright test --project=ui",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "devDependencies": {
-    "@playwright/test": "^1.59.1",
-    "@types/node": "^25.8.0"
+    "@playwright/test": "1.59.1",
+    "@types/node": "^25.8.0",
+    "typescript": "5.9.3"
   },
   "dependencies": {
     "@faker-js/faker": "^10.4.0",
-    "ajv": "^8.20.0",
-    "fs": "^0.0.1-security",
-    "install": "^0.13.0"
+    "ajv": "^8.20.0"
   }
 }

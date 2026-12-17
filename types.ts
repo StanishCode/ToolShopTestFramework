@@ -3,7 +3,7 @@ export interface User {
   first_name: string;
   last_name: string;
   address: {
-    house_num: string;
+    house_number: string;
     street: string;
     city: string;
     state: string;

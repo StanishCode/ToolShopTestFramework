@@ -14,8 +14,6 @@ test("cannot register with an invalid dob", async ({
   if (response.status() === 201) {
     createdUsers.push(body.id);
   }
-  console.log(response.status());
-  console.log(body);
 
   expect(response.status()).toBe(422);
   expect(body).toMatchObject({

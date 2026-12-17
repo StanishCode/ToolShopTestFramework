@@ -7,8 +7,9 @@ test("successfully registering sends a response with valid headers", async ({
 }) => {
   const newUser = userDataGen.generateUser();
   const response = await userAPI.createUser(newUser);
-  const body = await response.json();
+  expect(response.status()).toBe(201);
 
+  const body = await response.json();
   createdUsers.push(body.id);
 
   expect(response.headers()["content-type"]).toContain("application/json");

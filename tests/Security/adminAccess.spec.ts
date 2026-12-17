@@ -20,11 +20,8 @@ test("users cannot access admin page", async ({
     password: newUser.password,
   });
   expect(statusCode).toBe(200);
-  createdUsers.push();
   //login to UI
   await loginUI(page, access_token, "/admin/dashboard");
   //attempt access to admin dashboard
-  await expect(page).toHaveURL(
-    "https://practicesoftwaretesting.com/auth/login",
-  );
+  await expect(page).toHaveURL(/\/auth\/login/);
 });

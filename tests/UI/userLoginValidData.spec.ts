@@ -1,17 +1,23 @@
 import { test, expect } from "../../fixtures";
-import loginData from "../../data/validLoginData.json" with { type: "json" };
 
-//TODO: login has account lock feature, need to dynamically create users
-for (const data of loginData) {
-  test(`User ${data.name} can login successfully with valid credentials`, async ({
-    signinPage,
-    page,
-  }) => {
-    await signinPage.goToSignInPage();
-    await expect(signinPage.getSignupHeading()).toBeVisible();
-    await signinPage.signInAccount(data.email, data.password);
+test("User can login successfully with valid credentials", async ({
+  userAPI,
+  userDataGen,
+  createdUsers,
+  signinPage,
+  page,
+}) => {
+  const newUser = userDataGen.generateUser();
+  const response = await userAPI.createUser(newUser);
+  expect(response.status()).toBe(201);
+  createdUsers.push((await response.json()).id);
 
-    await expect(page).toHaveURL("/account");
-    await expect(signinPage.getLoginTab()).toContainText(data.name);
-  });
-}
+  await signinPage.goToSignInPage();
+  await expect(signinPage.getSignupHeading()).toBeVisible();
+  await signinPage.signInAccount(newUser.email, newUser.password);
+
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(signinPage.getLoginTab()).toContainText(
+    `${newUser.first_name} ${newUser.last_name}`,
+  );
+});

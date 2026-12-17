@@ -12,6 +12,7 @@ test("admin can access admin API paths", async ({
   const { id } = await response.json();
   createdUsers.push(id);
 
-  const deletionResponse = await userAPI.deleteUser(id);
+  const adminToken = await userAPI.getAdminToken();
+  const deletionResponse = await userAPI.deleteUser(id, adminToken);
   expect(deletionResponse.status()).toBe(204);
 });

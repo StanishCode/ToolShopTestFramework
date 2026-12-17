@@ -4,7 +4,7 @@ test("Product page displays critical product information", async ({
   productPage,
   productAPI,
 }) => {
-  const keyword = "Combination Pliers";
+  const keyword = "hammer";
   const searchResponse = await productAPI.searchProducts(keyword);
   const body = await searchResponse.json();
 

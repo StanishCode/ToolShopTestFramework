@@ -108,10 +108,8 @@ export class CartCheckoutPage {
     });
   }
 
-  async isEmptyCartMessageDisplayed() {
-    return await this.page
-      .getByText("The cart is empty. Nothing to display.")
-      .isVisible();
+  getEmptyCartMessage() {
+    return this.page.getByText("The cart is empty. Nothing to display.");
   }
 
   //TODO: refactor product methods into one method and look into another search method

@@ -1,16 +1,37 @@
 import { test, expect } from "../../fixtures";
-import loginData from "../../data/invalidLoginData.json" with { type: "json" };
 
-//TODO: login has account lock feature, need to dynamically create users
-for (const data of loginData) {
-  test(`User ${data.name} cannot login successfully with invalid credentials`, async ({
-    signinPage,
-  }) => {
-    await signinPage.goToSignInPage();
-    await signinPage.signInAccount(data.email, data.password);
+test("User cannot login with an incorrect password", async ({
+  userAPI,
+  userDataGen,
+  createdUsers,
+  signinPage,
+}) => {
+  const newUser = userDataGen.generateUser();
+  const response = await userAPI.createUser(newUser);
+  expect(response.status()).toBe(201);
+  createdUsers.push((await response.json()).id);
 
-    await expect(signinPage.getErrorMsg()).toContainText(
-      "Invalid email or password",
-    );
-  });
-}
+  await signinPage.goToSignInPage();
+  await signinPage.signInAccount(newUser.email, `${newUser.password}x`);
+
+  await expect(signinPage.getErrorMsg()).toContainText(
+    "Invalid email or password",
+  );
+});
+
+test("User cannot login with an unregistered email", async ({
+  userDataGen,
+  signinPage,
+}) => {
+  const unregisteredUser = userDataGen.generateUser();
+
+  await signinPage.goToSignInPage();
+  await signinPage.signInAccount(
+    unregisteredUser.email,
+    unregisteredUser.password,
+  );
+
+  await expect(signinPage.getErrorMsg()).toContainText(
+    "Invalid email or password",
+  );
+});

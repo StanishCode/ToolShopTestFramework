@@ -10,7 +10,7 @@ test("unavailable products display out of stock message", async ({
   await homePage.goToHomePage();
 
   //validate out of stock message is displayed
-  await expect(homePage.getAllProducts()).toBeVisible();
+  await expect(homePage.getFirstProduct()).toBeVisible();
   const { productAvailability } = await homePage.getFirstProductInfo();
-  await expect(productAvailability).toContainText("Out of stock");
+  await expect(productAvailability.first()).toContainText("Out of stock");
 });

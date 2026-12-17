@@ -56,7 +56,7 @@ export class ProductPage {
   }
 
   getAddToCartButton() {
-    return this.page.locator("button[data-test='add-to-cart']");
+    return this.addToCartBtn;
   }
 
   async getProductInfo() {
@@ -72,10 +72,6 @@ export class ProductPage {
 
   getOutOfStockMsg() {
     return this.outOfStockMsg;
-  }
-
-  async isCartBtnEnabled() {
-    return await this.addToCartBtn.isEnabled();
   }
 
   async clickAddToCartBtn() {

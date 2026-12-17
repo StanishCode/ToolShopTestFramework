@@ -54,19 +54,58 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   // Skip (rather than fail) a test when Cloudflare serves a bot challenge
   // instead of the app, which happens intermittently on CI runner IPs.
   page: async ({ page }, use, testInfo) => {
+    const markChallenged = (url: string) => {
+      testInfo.annotations.push({
+        type: "cloudflare-challenge",
+        description: url,
+      });
+    };
+
+    // 1. Challenge served directly by page.goto(): skip right away.
     const originalGoto = page.goto.bind(page);
     page.goto = async (url, options) => {
       const response = await originalGoto(url, options);
       if (await isCloudflareChallenge(page, response)) {
-        testInfo.annotations.push({
-          type: "cloudflare-challenge",
-          description: url,
-        });
+        markChallenged(url);
         testInfo.skip(true, CLOUDFLARE_SKIP_REASON);
       }
       return response;
     };
+
+    // 2. Challenge served by any other navigation (a click, form submit or
+    // app redirect). We can't throw a skip from an event listener, so record
+    // it and decide once the test has finished.
+    let challengedUrl: string | undefined;
+    page.on("response", (response) => {
+      if (
+        response.frame() === page.mainFrame() &&
+        response.request().isNavigationRequest() &&
+        response.headers()["cf-mitigated"] === "challenge"
+      ) {
+        challengedUrl ??= response.url();
+      }
+    });
+
     await use(page);
+
+    // If the test failed while Cloudflare was blocking the page, the failure
+    // says nothing about the app: report it as skipped instead. Playwright
+    // has no API to skip after the fact, so set the result fields directly.
+    const failed =
+      testInfo.status === "failed" || testInfo.status === "timedOut";
+    if (!failed) return;
+    if (!challengedUrl && (await isCloudflareChallenge(page, null))) {
+      challengedUrl = page.url();
+    }
+    if (challengedUrl) {
+      markChallenged(challengedUrl);
+      testInfo.annotations.push({
+        type: "skip",
+        description: CLOUDFLARE_SKIP_REASON,
+      });
+      testInfo.status = "skipped";
+      testInfo.expectedStatus = "skipped";
+    }
   },
   registerPage: async ({ page }, use) => {
     await use(new RegisterPage(page));

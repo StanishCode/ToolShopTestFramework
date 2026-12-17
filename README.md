@@ -47,6 +47,17 @@ Each test:
 - Does not rely on a shared state
 - Can be executed in parallel
 
+## Known Environment Limitation: Hourly Data Reset
+
+> **Do not run the tests at the top of the hour.**
+
+The ToolShop site wipes and re-seeds its database at the start of every hour (HH:00 UTC). For roughly the first one to two minutes afterwards, the site is unstable:
+
+- `POST /users/register` returns `500`, so any test that creates a user fails
+- Product IDs change, so IDs returned by search may be rejected (e.g. "The selected product id is invalid.")
+
+Failures during this window are environment issues, not product defects. Avoid starting local or CI runs between about **HH:57 and HH:02 UTC**; if a run lands in that window, re-run it once the reset has finished.
+
 ## Areas of Risk
 
 ### 1.Cart/Checkout

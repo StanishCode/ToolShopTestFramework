@@ -1,4 +1,9 @@
-import { test as base, request as playwrightRequest } from "@playwright/test";
+import {
+  test as base,
+  request as playwrightRequest,
+  type Page,
+  type Response,
+} from "@playwright/test";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SignInPage } from "./pages/SignInPage";
 import { HomePage } from "./pages/HomePage";
@@ -29,7 +34,40 @@ type WorkerFixtures = {
 
 const newApiContext = () => playwrightRequest.newContext({ baseURL: env.apiURL });
 
+const CLOUDFLARE_SKIP_REASON =
+  "Cloudflare bot challenge blocked this run; the site is unreachable from this environment, not a product failure.";
+
+async function isCloudflareChallenge(
+  page: Page,
+  response: Response | null,
+): Promise<boolean> {
+  if (response?.headers()["cf-mitigated"] === "challenge") return true;
+  const title = await page.title().catch(() => "");
+  if (/just a moment/i.test(title)) return true;
+  return page
+    .getByText("Performing security verification")
+    .isVisible()
+    .catch(() => false);
+}
+
 export const test = base.extend<TestFixtures, WorkerFixtures>({
+  // Skip (rather than fail) a test when Cloudflare serves a bot challenge
+  // instead of the app, which happens intermittently on CI runner IPs.
+  page: async ({ page }, use, testInfo) => {
+    const originalGoto = page.goto.bind(page);
+    page.goto = async (url, options) => {
+      const response = await originalGoto(url, options);
+      if (await isCloudflareChallenge(page, response)) {
+        testInfo.annotations.push({
+          type: "cloudflare-challenge",
+          description: url,
+        });
+        testInfo.skip(true, CLOUDFLARE_SKIP_REASON);
+      }
+      return response;
+    };
+    await use(page);
+  },
   registerPage: async ({ page }, use) => {
     await use(new RegisterPage(page));
   },
